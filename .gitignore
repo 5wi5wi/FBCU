@@ -1,3 +1,4 @@
 /target/
 *.exe
 *.pdb
+graphify-out/graph.html
