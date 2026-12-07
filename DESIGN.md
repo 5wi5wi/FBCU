@@ -27,12 +27,12 @@ All values are defined in `theme.rs`. Hairlines are intentionally low contrast a
 | `canvas` | `#F3F5F8` | `#12161C` | app background, table background |
 | `surface` | `#FFFFFF` | `#1A2029` | cards, panels, top bar, menus |
 | `raised` | `#FFFFFF` | `#222A35` | popups, open controls |
-| `sunken` | `#EDF1F5` | `#0D1117` | search field, logs, chips, status bar |
+| `sunken` | `#E8EDF3` | `#0D1117` | search field, logs, chips, status bar |
 | `hover` | `#E8EEF6` | `#232C38` | opaque hover fallback for rows/controls |
 | `pressed` | `#DDE7F3` | `#2B3543` | opaque pressed fallback |
 | `border` | `#DCE2E9` | `#2C3542` | card/input hairline base |
 | `border_strong` | `#C6D0DB` | `#3B4757` | hovered control border, active stroke |
-| `divider` | `rgba(26,36,48,18)` | `rgba(230,234,240,14)` | table row/header lines, bar separators |
+| `divider` | `rgba(26,36,48,30)` | `rgba(230,234,240,14)` | table row/header lines, bar separators |
 | `overlay_hover` | `rgba(26,36,48,16)` | `rgba(255,255,255,16)` | ghost control hover |
 | `overlay_pressed` | `rgba(26,36,48,30)` | `rgba(255,255,255,28)` | ghost control pressed |
 | `text` | `#1A2430` | `#E6EAF0` | primary text |
@@ -139,10 +139,10 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 
 - **Primary.** Accent fill, white 13px text. Hover `accent_hover`; pressed `accent_pressed`. One per view region (Uninstall, Start, Clean, Save, Close).
 - **Primary disabled.** Sunken fill, faint text, no border, no hover, pointer input blocked. Use `ui.add_enabled_ui(enabled, ...)` so AccessKit reports disabled. At zero selection the top-bar CTA drops the count and stays understated.
-- **Secondary.** Surface fill with a translucent hairline (`border` at 67%). Hover `hover` fill and `border_strong` at 82%; pressed `pressed`. Used for Rescan, Back, Skip, Select safe, Refresh, Open folder, Regedit, Copy command.
+- **Secondary.** Surface fill with a translucent hairline (`border` at 67%). Hover `hover` fill and `border_strong` at 82%; pressed `pressed`. Used for Back, Skip, Select safe, Open folder, Regedit, Copy cmd.
 - **Ghost.** Transparent, no stroke, muted 13px text. Hover `overlay_hover`; pressed `overlay_pressed`. Used for Cancel, Clear, Close, top-bar admin/theme/Rescan controls, and low-emphasis actions.
 - **Danger.** Translucent danger tint (alpha 30 idle, 48 hover, 64 pressed), danger text, no heavy border. Used for Abort, End processes, Delete confirmation, Cleanup confirmation.
-- **Danger ghost.** Transparent row action with danger text. Hover danger tint alpha 28; pressed 44. Used for startup row Delete.
+- **Danger ghost.** Transparent row action with muted text at rest. Hover and press switch the text to danger and add a danger tint (alpha 28 hover, 44 pressed). Used for startup row Delete.
 - Disabled secondary/ghost buttons use sunken or transparent fill, faint text, and never accent fill.
 - Shortcut hints live in tooltips, not in button labels.
 
@@ -151,7 +151,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - The in-app top bar is the window title bar. Native decorations are off.
 - 40px high, `surface` fill, `divider` bottom line.
 - Left group: 22px app icon, 8px gap, 14px semibold product name, 10px gap, a 1 x 16px divider, 10px gap, then navigation.
-- Right group, left to right: admin state, theme selector, Rescan, primary CTA, window controls. 8px between controls.
+- Right group, left to right: admin state, theme selector, Rescan, primary CTA, window controls. 8px between controls. Rescan is disabled and reads `Scanning…` while a scan is running.
 - `Restart as admin` is a ghost button. When elevated, it becomes a success-toned `Administrator` badge.
 - Theme selector is a ghost-styled combo: transparent idle fill, no border, `overlay_hover`/`overlay_pressed` fills, 12px muted label. It never reads as a boxed field.
 - `Uninstall selected (N)` is the only accent-filled control. It is primary only when N > 0; at zero it is a disabled sunken button with no count.
@@ -242,7 +242,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - Status uses the same badge rules as the table; neutral states are plain text.
 - Sections: Package (version, size, installed date, source, installer, architecture), Location, Uninstall (silent and interactive command, registry key), Note.
 - Paths, commands, and registry keys use sunken mono blocks with a 1px 60% border, radius 4, truncated with tooltip.
-- Actions: Open folder, Regedit, Copy command — secondary buttons, disabled when data is missing.
+- Actions: Open folder, Regedit, Copy cmd — secondary buttons, disabled when data is missing. `Copy cmd` carries the tooltip `Copy uninstall command` and stays on one line.
 - Note section shows the text or a faint `No note`; Edit/Add note is ghost.
 - Full-width primary Uninstall at the bottom. The panel scrolls independently.
 
@@ -281,14 +281,14 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - Loading, warning, and empty states use the standard card/notice rules.
 - Table: header and rows 30, no stripes, per-row clipped dividers, same divider logic as the app table.
 - Columns: Enabled, Name, Command, Source, Scope, Delete.
-- Checkboxes carry AccessKit label `Enable startup entry`. Command is mono 11.5 muted and truncates with tooltip.
+- Checkboxes carry AccessKit label `Enable startup entry`. Command is mono 11.5 muted, uses explicit single-line truncation (`TextWrapMode::Truncate`), and reveals the full command on hover.
 - Delete is a danger ghost action; it opens the shared delete confirmation modal.
 - Row context menu: Reload, Delete.
 
 ### Status bar
 
 - Sunken fill, top `divider`, 26px high, 11px text.
-- Left: shown/total, selected count and size, scanning spinner and accent text.
+- Left: tab-aware summary. Applications shows shown/total, selected count and size; Startup shows `X enabled · Y startup items`. Scanning shows a spinner and accent text here only; no inline scan progress row pushes the table down.
 - Right: `F5 rescan · Ctrl+F search` in `text_faint`, then the transient status with an 8px tone dot.
 - Long status truncates with a tooltip. Success/danger status decays after 10 seconds.
 
