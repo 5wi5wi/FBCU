@@ -10,3 +10,7 @@ graphify-out/graph.html
 /.opencode/
 /.agents/
 /skills-lock.json
+
+profile.json.gz
+profile.json.gz.syms.json
+*.etl
