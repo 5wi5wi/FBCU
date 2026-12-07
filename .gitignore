@@ -3,3 +3,6 @@
 *.exe
 *.pdb
 graphify-out/graph.html
+
+/graphify-out/
+/opencode.json
