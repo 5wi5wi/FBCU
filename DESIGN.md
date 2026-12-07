@@ -1,4 +1,4 @@
-# BCU-RS Design System
+# Rust Bulk Uninstaller Design System
 
 Native Windows desktop utility. Dense, calm, keyboard-first. Color carries state,
 not decoration. The Rust constants in `crates/bcu-gui/src/theme.rs` are the
@@ -10,9 +10,16 @@ implementation source of truth; this document is the design contract.
 2. **Density with air.** Tight rows, but every section gets a clear 8/12/16 gap.
 3. **Color is state.** Accent marks the primary action, focus, selection, and the
    current wizard step. Success/warning/danger appear only on status.
-4. **No decoration without information.** No gradients, no emoji icons, no
-   colored-only meaning.
+4. **No decoration without information.** No gradients in UI chrome, no emoji
+   icons, no colored-only meaning.
 5. **Truncate variable text, never numbers.** Full value lives in a tooltip.
+
+## App icon
+
+`assets/bcu-icon.svg` is the master: dark gear, octagon face, serif `R` on a
+transparent background. `assets/make-icon.ps1` rasterizes it with sharp into
+`assets/bcu-256.png` (window icon and 22px title bar mark) and the multi-size
+`assets/bcu.ico` embedded in both executables. Regenerating needs Node.js and npm.
 
 ## Color tokens
 
@@ -106,15 +113,46 @@ Rules:
 - Disabled: reduced text contrast, no hover, no action. Never accent-filled.
 - Minimum height 26; tooltip carries the shortcut when one exists.
 
+### Title bar
+
+- The in-app top bar is the window title bar; native OS decorations are off.
+  Height 40, `surface` fill, 1px hairline bottom border.
+- Left: 22px app icon (from `assets/bcu-256.png`), 14px semibold product name,
+  hairline separator, then navigation tabs.
+- Window controls sit flush right, 46x40 each: Minimize, Maximize/Restore, Close.
+  Glyphs are 1px strokes in `text`; hover fills `hover`, pressed fills `pressed`.
+  Close hover is `#C42B1C` with a white glyph; this is the only hardcoded chrome
+  color outside the theme tokens.
+- Drag anywhere on the bar outside interactive controls; double-click toggles
+  maximize.
+- Resize: 5px hit zones on left, right, bottom, and bottom corners. The top edge
+  is reserved for dragging, so it does not resize.
+- Right side, left to right: admin state, theme, Rescan, Uninstall, window
+  controls.
+- `Restart as admin` is a secondary button; elevated state becomes a
+  success-toned `Administrator` badge.
+- `Uninstall selected (N)` is primary only when N > 0. At zero it is a disabled
+  secondary button and the count is omitted.
+- Undecorated windows lose the native Snap Layouts hover on the maximize button.
+
+### Navigation tabs
+
+- Flat button, height 26, radius 4, no capsule.
+- Current: `accent_soft` fill, `accent_text` semibold text, no border.
+- Other: transparent, `text_muted`; hover uses `hover`.
+- Applications | Startup. Counts belong in the status bar, not the tab.
+
 ### Chips (interactive)
 
 - Capsule, height 24, 12px text, padding 8x3, radius 12.
 - Selected: `accent_soft` fill, `accent_text` text, `accent_text` border.
 - Unselected: transparent, `border`, `text_muted`.
 - Hover: `hover` fill; pressed: `pressed` fill.
-- Used for tabs and filters. Every chip has a tooltip. No icon-only chips.
+- Used for filters only. Every chip has a tooltip. No icon-only chips.
 - Filter labels: Hide system, Store apps, Orphaned, Invalid uninstallers,
-  Unsigned. Reset appears only when filters differ from defaults.
+  Unsigned.
+- `Clear filters (N)` is a ghost action shown only when toggles differ from
+  defaults; N is the number of differences.
 
 ### Badges (status only)
 
@@ -126,18 +164,48 @@ Rules:
 - Queue: Succeeded / Running / Failed / Timed out / Skipped / Cancelled /
   Reboot required / Dry run.
 - Confidence: Very good / Good / Questionable / Bad.
+- Table rows use `status_mark` instead: a 6px tone dot plus 11px tone text, no
+  fill or border. Pills are reserved for the inspector, wizard, and modals.
 - Color is never the only signal.
 
 ### Table
 
 - `TableBuilder` with virtualization. Never render all rows.
+- Columns: checkbox, icon, Name, Publisher, Version, Size, Install date, Source,
+  Certificate, Quiet. There is no custom-note column; a note is a 4px accent dot
+  in the Name cell and lives in the inspector.
 - Header and rows 26. Alternating rows use `stripe`; hover uses `hover`.
+- Focused row uses `selection` fill. Checked rows add a 2px `accent` bar at the
+  left edge. Focus (inspector) is separate from the uninstall checkbox set.
 - Header: 11px semibold, muted; active sort uses `text` and an arrow.
 - Row text: name 13, publisher/source 12 muted, version/date/size mono 11.5.
 - Size right-aligned; all other metrics left-aligned.
-- Checkbox has an accessible label. Icon is decorative; fallback is an initial.
-- Context menu groups: open location -> copy command -> edit note -> destructive.
+- No vertical column grid: the table's noninteractive stroke is cleared inside a
+  `ui.scope`; hover still reveals the resize line.
+- Version column is sized so numeric versions do not truncate mid-string.
+- Resizable columns reset when the available width changes, so the table never
+  keeps a wider layout after the window or inspector resizes.
+- Below 900px available width (for example, inspector open at 960), Publisher,
+  Source, Certificate, and Quiet collapse; the inspector carries those values.
+- Checkbox has an accessible label. Icon is decorative; fallback is a neutral
+  `sunken` tile with a hairline border and the first alphanumeric character.
+- Context menu: Show details, open location, copy command, edit note,
+  destructive Uninstall.
 - Warnings and notes live in tooltips, not extra rows.
+
+### Inspector
+
+- Docked 280px panel, `surface` fill, left hairline. Opens on row click; Close
+  restores the table width.
+- Header: 32px icon, truncated name and publisher, ghost Close.
+- Tone pills for certificate, quiet, orphan, system.
+- Sections: Package (version, size, installed, source, installer, architecture),
+  Location, Uninstall (silent or interactive command, registry key), Note.
+- Paths, commands, and registry keys use sunken mono blocks, truncated with the
+  full value in a tooltip.
+- Actions: Open folder, Regedit, Copy command. A full-width primary Uninstall
+  ends the panel.
+- Scrolls independently; fields and actions never push the table columns.
 
 ### Cards, notices, warnings
 
@@ -178,13 +246,15 @@ Rules:
 
 - Sunken fill, top hairline, 26 high, 11px.
 - Left: shown/total, selected count and size, scanning spinner.
-- Right: transient status with an 8px tone dot; truncate long text and expose the
-  full message in a tooltip. Success/danger decay after 10 seconds.
+- Right: `F5 rescan · Ctrl+F search` hints in `text_faint`, then the transient
+  status with an 8px tone dot. Truncate long status and expose the full message
+  in a tooltip. Success/danger decay after 10 seconds.
 
 ## Truncation
 
-- Table name, publisher, source, note, startup name/command, and leftover
-  display use single-line truncation with a full-value tooltip.
+- Table name, publisher, source, inspector path/command/registry key, startup
+  name/command, and leftover display use single-line truncation with a
+  full-value tooltip.
 - Fixed columns (version, date, size) never truncate mid-number.
 - Modal body and warning text wrap.
 - Logs scroll; do not wrap long paths into unreadable columns.
@@ -208,9 +278,12 @@ Rules:
 | Fonts | `FontDefinitions` + `FontData::from_owned`, `FontFamily::Name("semibold")`, `Context::set_fonts` |
 | Color/theme | `Visuals`, `WidgetVisuals`, `Selection`, `Stroke`, `CornerRadius`, `Shadow` |
 | Surfaces | `Frame::new().fill().stroke().corner_radius().inner_margin()` |
+| Nav tabs | `Button::new(...).selected().fill().stroke(Stroke::NONE).corner_radius(4).min_size(0, 26)` |
 | Chips | `Button::new(...).selected().fill().stroke().corner_radius().min_size()` |
 | Badges | `Frame` + `Margin` + `CornerRadius` + `Label` + `on_hover_text` |
-| Table | `egui_extras::TableBuilder`, `body.rows(26.0, filtered.len(), ...)`, `Layout::right_to_left` for Size |
+| Status marks | `ui.horizontal` + 6px `allocate_exact_size` + `painter.circle_filled` + 11px `Label` |
+| Table | `egui_extras::TableBuilder`, `body.rows(26.0, filtered.len(), ...)`, `Layout::right_to_left` for Size, `ui.scope` to clear column dividers |
+| Inspector | `ui.horizontal_top` + `allocate_ui_with_layout` for the table, `Frame` + `ui.vertical` + `ScrollArea` for the 280px panel |
 | Stepper | `ui.allocate_exact_size` + `painter.circle_filled` / `painter.text` |
 | Modals | `egui::Modal::new(Id).frame(...).backdrop_color(...).show(ctx, ...)` |
 | Notices | `notice(ui, Tone, text)` helper in `ui/mod.rs` |
@@ -221,6 +294,7 @@ Rules:
 - No pure black or pure white surfaces in dark mode.
 - No emoji as structural icons.
 - No accent color on non-interactive decoration.
+- No vertical grid lines in the app table; stripes and selection carry the rows.
 - No color-only status; no unlabeled checkbox.
 - No blocking registry, filesystem, signature, or process calls in `App::ui`.
 - No extra dependencies for icons, fonts, or layout.
