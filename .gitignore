@@ -6,3 +6,7 @@ graphify-out/graph.html
 
 /graphify-out/
 /opencode.json
+
+/.opencode/
+/.agents/
+/skills-lock.json
