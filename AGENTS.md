@@ -1,12 +1,12 @@
-# Project: Bulk Crap Uninstaller — Rust Rewrite (`bcu-rs`)
+# Project: RBU - Rust Bulk Uninstaller (`rbu`)
 
 ## Role & Objective
-You are a senior Rust systems engineer specializing in Windows internals. Build `bcu-rs`, a modern, memory-safe, single-binary Rust rewrite of Bulk Crap Uninstaller (BCU) targeting Windows 10/11 (x64 and ARM64).
+You are a senior Rust systems engineer specializing in Windows internals. Build `rbu`, a modern, memory-safe, single-binary Rust bulk uninstaller for Windows 10/11 (x64 and ARM64).
 
 The application must detect installed software across all major Windows sources, execute bulk interactive and silent uninstallations with minimal user input, scan and safely remove leftover files/registry keys using a confidence-scored engine, manage startup entries, and expose both a native GUI and a scriptable CLI.
 
 ## Core Design Principles
-1. **Strict Separation of Engine and UI:** All discovery, uninstallation, leftover scanning, and safety logic lives in library crates. Both `bcu-cli` and `bcu-gui` are thin frontends over `bcu-core`.
+1. **Strict Separation of Engine and UI:** All discovery, uninstallation, leftover scanning, and safety logic lives in library crates. Both `rbu-cli` and `rbu-gui` are thin frontends over `rbu-core`.
 2. **Testable by Default:** Abstract OS interactions (Registry, Filesystem, Process spawning, AppX/Package Managers) behind traits so unit and integration tests run deterministically without mutating the host machine.
 3. **Safety First:** Never delete files or registry keys without passing through the safety filter (hardcoded OS/system path protection + shared-file protection). Always support `--dry-run`, System Restore point creation, and `.reg` backup export before destructive operations.
 4. **Zero-Runtime Portable Binary:** Prefer pure Rust and native Win32/WinRT APIs over shelling out to PowerShell where feasible. Minimize external dependencies.
@@ -15,13 +15,13 @@ The application must detect installed software across all major Windows sources,
 Initialize a Cargo workspace with the following crates:
 
 ```text
-bcu-rs/
+rbu/
 ├── Cargo.toml                  # Workspace manifest
 ├── crates/
-│   ├── bcu-win32/              # Safe Rust wrappers around `windows` crate (Registry, WinVerifyTrust, Icons, UAC, Restore Points, Job Objects)
-│   ├── bcu-core/               # Core domain models, app discovery providers, installer heuristics, uninstall queue, leftover scanner, startup manager
-│   ├── bcu-cli/                # Headless CLI (`bcu-cli list`, `uninstall`, `scan-junk`, `export`) with `--dry-run` and `--json`
-│   └── bcu-gui/                # Native desktop GUI (`eframe`/`egui`) with virtualized app table, filters, bulk wizard, junk reviewer, startup manager
+│   ├── rbu-win32/              # Safe Rust wrappers around `windows` crate (Registry, WinVerifyTrust, Icons, UAC, Restore Points, Job Objects)
+│   ├── rbu-core/               # Core domain models, app discovery providers, installer heuristics, uninstall queue, leftover scanner, startup manager
+│   ├── rbu-cli/                # Headless CLI (`rbu-cli list`, `uninstall`, `scan-junk`, `export`) with `--dry-run` and `--json`
+│   └── rbu-gui/                # Native desktop GUI (`eframe`/`egui`) with virtualized app table, filters, bulk wizard, junk reviewer, startup manager
 ├── .opencode/skills/           # Agent skill modules (load via the `skill` tool before working on their respective domains)
 └── tests/                      # Mock-driven integration tests & fixture data
 ```
@@ -30,14 +30,14 @@ bcu-rs/
 Work through these phases sequentially. After each phase, run `cargo check --workspace`, `cargo test --workspace`, and `cargo clippy --workspace -- -D warnings`. Do not advance to the next phase until the current phase compiles cleanly and passes all tests.
 
 ### Phase 1: Workspace Setup, Win32 Layer & Discovery Engine
-1. Set up the Cargo workspace and define core data structures in `bcu-core::model`:
+1. Set up the Cargo workspace and define core data structures in `rbu-core::model`:
    - `AppEntry`: `id`, `display_name`, `publisher`, `version`, `install_date`, `install_location`, `uninstall_string`, `quiet_uninstall_string`, `installer_type` (Msi, InnoSetup, Nsis, InstallShield, Squirrel, Burn, AppX, Steam, Scoop, Chocolatey, Winget, Portable, Unknown), `architecture` (X64, X86, Arm64, Neutral), `estimated_size_bytes`, `is_system_component`, `is_orphaned`, `certificate_status` (Valid, Invalid, Unsigned, Unchecked), `source`, `custom_note`.
-2. Implement `bcu-win32` safe abstractions:
+2. Implement `rbu-win32` safe abstractions:
    - Registry reader supporting `HKLM` and `HKCU` across both 64-bit (`KEY_WOW64_64KEY`) and 32-bit (`KEY_WOW64_32KEY`) views.
    - Authenticode signature verification via `WinVerifyTrust` with an on-disk/in-memory cache.
    - UAC privilege check and self-elevation helper (`ShellExecuteW` with `"runas"`).
    - Windows System Restore point creation (`SRSetRestorePointW`).
-3. Implement `AppProvider` trait and build discovery providers in `bcu-core::providers` (executed in parallel via `rayon`):
+3. Implement `AppProvider` trait and build discovery providers in `rbu-core::providers` (executed in parallel via `rayon`):
    - **Registry Provider:** `Software\Microsoft\Windows\CurrentVersion\Uninstall` (HKLM/HKCU, 64/32-bit).
    - **MSI Provider:** Query Windows Installer APIs (`MsiEnumProductsExW`, `MsiGetProductInfoExW`) to resolve hidden MSI install locations and product codes.
    - **Windows Store / AppX Provider:** Enumerate MSIX/AppX packages via WinRT `Windows::Management::Deployment::PackageManager`.
@@ -47,8 +47,8 @@ Work through these phases sequentially. After each phase, run `cargo check --wor
 4. Implement deduplication and merging logic (e.g., matching MSI product codes and install locations with Registry entries so apps are not listed twice).
 
 ### Phase 2: Installer Heuristics & Bulk Uninstallation Queue
-1. Implement `bcu-core::heuristics` to inspect `uninstall_string` and binary metadata/PE strings to classify the installer type and synthesize silent/quiet uninstall arguments when `quiet_uninstall_string` is missing.
-2. Build `bcu-core::runner`:
+1. Implement `rbu-core::heuristics` to inspect `uninstall_string` and binary metadata/PE strings to classify the installer type and synthesize silent/quiet uninstall arguments when `quiet_uninstall_string` is missing.
+2. Build `rbu-core::runner`:
    - Safe command-line tokenizer (handles unquoted paths with spaces, escaped quotes, and dotted arguments).
    - Process launcher wrapped in a Windows **Job Object** so child processes spawned by an uninstaller can be tracked to completion (preventing premature "finished" detection when a bootstrapper spawns a child).
    - Bulk `UninstallQueue` state machine supporting:
@@ -59,29 +59,29 @@ Work through these phases sequentially. After each phase, run `cargo check --wor
      - Structured event stream (`tokio::sync::broadcast` or `mpsc`) for real-time progress reporting to CLI/GUI.
 
 ### Phase 3: Leftover (Junk) Scanner & Safety Engine
-1. Implement `bcu-core::junk`:
+1. Implement `rbu-core::junk`:
    - Given one or more uninstalled `AppEntry` records, scan:
      - Leftover install directory and empty parent publisher folders.
      - `%APPDATA%`, `%LOCALAPPDATA%`, `%PROGRAMDATA%`, Start Menu shortcuts, and Desktop shortcuts.
      - Registry keys under `HKCU\Software`, `HKLM\Software`, `WOW6432Node`, and orphaned uninstall keys.
      - Scheduled tasks and Windows services pointing to deleted executables.
    - Assign every candidate a `ConfidenceLevel`: `VeryGood`, `Good`, `Questionable`, `Bad` (with human-readable `reason` strings).
-2. Implement mandatory **Safety Guards** (`bcu-core::safety`):
+2. Implement mandatory **Safety Guards** (`rbu-core::safety`):
    - Hardcoded denylist blocking deletion of Windows system directories (`C:\Windows`, `System32`, `Program Files` root, `Users` root, etc.) and critical registry hives.
    - **Shared Leftover Protection:** Cross-check every candidate path/key against all *remaining* installed apps so shared publisher folders, runtimes, or another installed version of the same app are never flagged as safe to delete.
    - **Generic Name Guard:** Never match leftovers by generic names (`Updater`, `Setup`, `Common`, `Bin`, `App`, `Microsoft`, etc.).
    - **Backup Before Delete:** Export registry keys to timestamped `.reg` files and optionally move files to the Windows Recycle Bin (`IFileOperation` / `SHFileOperationW`) instead of permanent deletion.
 
-### Phase 4: Headless CLI (`bcu-cli`)
+### Phase 4: Headless CLI (`rbu-cli`)
 Build a full-featured CLI using `clap`:
-- `bcu-cli list [--source <type>] [--filter <query>] [--json]`
-- `bcu-cli uninstall <app-ids-or-list-file> [--quiet] [--remove-junk <confidence>] [--restore-point] [--dry-run] [--json]`
-- `bcu-cli scan-junk <app-id> [--min-confidence <level>] [--json]`
-- `bcu-cli startup list|disable|enable|delete`
-- `bcu-cli export <path.json|path.csv>`
+- `rbu-cli list [--source <type>] [--filter <query>] [--json]`
+- `rbu-cli uninstall <app-ids-or-list-file> [--quiet] [--remove-junk <confidence>] [--restore-point] [--dry-run] [--json]`
+- `rbu-cli scan-junk <app-id> [--min-confidence <level>] [--json]`
+- `rbu-cli startup list|disable|enable|delete`
+- `rbu-cli export <path.json|path.csv>`
 Ensure proper exit codes and zero interactive hangs when stdout is piped.
 
-### Phase 5: Native Desktop GUI (`bcu-gui`)
+### Phase 5: Native Desktop GUI (`rbu-gui`)
 Build a high-density, responsive desktop interface with `eframe`/`egui`:
 - **Main View:** Virtualized, sortable, resizable multi-column table (Checkbox, Icon, Name, Publisher, Version, Size, Install Date, Source, Certificate Status, Quiet Support, Custom Note).
 - **Filtering & Presets:** Instant search bar + toggleable filter chips (Hide System Components, Show Store Apps, Show Orphaned, Invalid Uninstallers, Unsigned Apps).

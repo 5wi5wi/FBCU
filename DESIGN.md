@@ -1,7 +1,7 @@
 # Rust Bulk Uninstaller Design System
 
 Native Windows desktop utility. Dense, calm, keyboard-first. Color carries state,
-not decoration. The Rust constants in `crates/bcu-gui/src/theme.rs` are the
+not decoration. The Rust constants in `crates/rbu-gui/src/theme.rs` are the
 implementation source of truth; this document is the design contract.
 
 ## Principles
@@ -16,10 +16,10 @@ implementation source of truth; this document is the design contract.
 
 ## App icon
 
-`assets/bcu-icon.svg` is the master: dark gear, octagon face, serif `R` on a
+`assets/rbu-icon.svg` is the master: dark gear, octagon face, serif `R` on a
 transparent background. `assets/make-icon.ps1` rasterizes it with sharp into
-`assets/bcu-256.png` (window icon and 22px title bar mark) and the multi-size
-`assets/bcu.ico` embedded in both executables. Regenerating needs Node.js and npm.
+`assets/rbu-256.png` (window icon and 22px title bar mark) and the multi-size
+`assets/rbu.ico` embedded in both executables. Regenerating needs Node.js and npm.
 
 ## Color tokens
 
@@ -117,7 +117,7 @@ Rules:
 
 - The in-app top bar is the window title bar; native OS decorations are off.
   Height 40, `surface` fill, 1px hairline bottom border.
-- Left: 22px app icon (from `assets/bcu-256.png`), 14px semibold product name,
+- Left: 22px app icon (from `assets/rbu-256.png`), 14px semibold product name,
   hairline separator, then navigation tabs.
 - Window controls sit flush right, 46x40 each: Minimize, Maximize/Restore, Close.
   Glyphs are 1px strokes in `text`; hover fills `hover`, pressed fills `pressed`.
