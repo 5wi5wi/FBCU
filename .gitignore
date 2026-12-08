@@ -14,3 +14,5 @@ graphify-out/graph.html
 profile.json.gz
 profile.json.gz.syms.json
 *.etl
+
+assets/*.mp4
