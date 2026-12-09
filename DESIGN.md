@@ -14,8 +14,8 @@ Native Windows utility for bulk software removal. The interface is dense, calm, 
 
 ## App icon
 
-- Master art: `assets/rbu-icon.svg`.
-- Generator: `assets/make-icon.ps1` produces `assets/rbu-256.png` and `assets/rbu.ico`.
+- Master art: `assets/rbu-icon.svg` (transparent outside the octagon).
+- Generator: `assets/make-icon.ps1` produces `assets/rbu-512.png`, `assets/rbu-256.png`, `assets/rbu-64.png`, and `assets/rbu.ico` (16–256px multi-resolution).
 - The top bar renders the 22px PNG. The executable icon comes from the ICO.
 
 ## Color tokens
@@ -152,7 +152,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - 40px high, `surface` fill, `divider` bottom line.
 - Left group: 22px app icon, 8px gap, 14px semibold product name, 10px gap, a 1 x 16px divider, 10px gap, then navigation.
 - Right group, left to right: admin state, theme selector, Rescan, primary CTA, window controls. 8px between controls. Rescan is disabled and reads `Scanning…` while a scan is running.
-- `Restart as admin` is a ghost button. When elevated, it becomes a success-toned `Administrator` badge.
+- `Restart as admin` is a ghost button. When elevated, it becomes a 22px success pill: `success_soft` fill, 1px `success` border, 11.5px semibold `success` text, 6px dot, 9px horizontal padding, radius 11. It is vertically centered with the other right-group controls and never stretches to the bar height.
 - Theme selector is a ghost-styled combo: transparent idle fill, no border, `overlay_hover`/`overlay_pressed` fills, 12px muted label. It never reads as a boxed field.
 - `Uninstall selected (N)` is the only accent-filled control. It is primary only when N > 0; at zero it is a disabled sunken button with no count.
 - Window controls stay flush right at 46 x 40 with 1px glyphs. Hover uses `hover`; pressed uses `pressed`; Close hover is `#C42B1C` with a white glyph. That red is the only hardcoded chrome color.
@@ -212,18 +212,20 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - Header bottom gets the same 1px divider, painted after the table body from the captured header rect.
 - Hover: automatic `hover` fill. Selection: `selection` fill plus a 2px accent bar on the left edge. Selected row text stays neutral; the table scopes `selection.stroke` to the text token so selection does not recolor every label.
 - Columns: checkbox, icon, Name, Publisher, Version, Size, Install date, Source, Certificate, Quiet.
-- Full-width column sizes:
+- Minimum column widths (add 8px item spacing between adjacent columns):
   - checkbox 26
   - icon 30
-  - Name remainder, minimum 150
-  - Publisher 120, minimum 90
-  - Version 112, minimum 96
-  - Size 82, minimum 68
-  - Install date 88, minimum 80
-  - Source 68, minimum 62
-  - Certificate 90, minimum 84
-  - Quiet 72, minimum 64
-- Compact mode below 900px available width hides Publisher, Source, Certificate, and Quiet; Version becomes 104, Size 78, Install date 84.
+  - Name 150
+  - Publisher 90
+  - Version 96
+  - Size 68
+  - Install date 80
+  - Source 62
+  - Certificate 84
+  - Quiet 64
+- Publisher starts at 90 and grows toward 120 only after the visible set fits at its minima; Name is the remainder and absorbs all other slack.
+- Columns drop in one fixed order as width shrinks: Publisher, Certificate, Source, Quiet, Install date, Version. Name and Size never drop. The visible set is strictly nested, so narrowing can never re-enable one column while hiding another.
+- Version, Size, and Install date stay visible at 800-950px table width; the compact below-900 mode is gone.
 - Size is right-aligned. The Size cell and Size header reserve 8px on the right in addition to the 8px column gap, giving a 16px gutter before Install date.
 - Header text is 11px semibold `text_muted`; the active sort column uses `text` plus an arrow. Other headers stay quiet.
 - Row text: Name 13, Publisher/Source 12 muted, Version/Install date/Size mono 11.5. Size is right-aligned.
@@ -237,12 +239,14 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 
 ### Inspector
 
-- Docked 280px `surface` panel with a hairline left edge. Opens on row click; Close restores table width.
-- Header: 32px icon, truncated name and publisher, ghost Close.
+- Docked right panel (300–420px, default 320) with a `surface` fill and resize handle; the cap tightens on narrow windows so the table keeps 480px. Opens on row click; Close restores table width.
+- Header: 32px icon, name and publisher truncate in the remaining width; ghost Close is anchored right first so it never clips.
+- Package rows pin the value cell to `available_width` and truncate with a tooltip.
+- Paths, commands, and registry keys use sunken mono blocks sized to the panel width, 1px 60% border, radius 4, truncated with tooltip.
+- Action buttons wrap with `horizontal_wrapped`; they never clip at minimum width.
 - Status uses the same badge rules as the table; neutral states are plain text.
 - Sections: Package (version, size, installed date, source, installer, architecture), Location, Uninstall (silent and interactive command, registry key), Note.
-- Paths, commands, and registry keys use sunken mono blocks with a 1px 60% border, radius 4, truncated with tooltip.
-- Actions: Open folder, Regedit, Copy cmd — secondary buttons, disabled when data is missing. `Copy cmd` carries the tooltip `Copy uninstall command` and stays on one line.
+- Actions: Open folder, Regedit, Copy cmd — secondary buttons, disabled when data is missing. `Copy cmd` carries the tooltip `Copy uninstall command`.
 - Note section shows the text or a faint `No note`; Edit/Add note is ghost.
 - Full-width primary Uninstall at the bottom. The panel scrolls independently.
 
@@ -284,6 +288,17 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - Checkboxes carry AccessKit label `Enable startup entry`. Command is mono 11.5 muted, uses explicit single-line truncation (`TextWrapMode::Truncate`), and reveals the full command on hover.
 - Delete is a danger ghost action; it opens the shared delete confirmation modal.
 - Row context menu: Reload, Delete.
+
+### Disk Footprint strip
+
+- Bottom panel above the status bar, Applications tab only. Collapsible header 12.5 semibold plus 11 muted summary; hidden when no visible app reports a size or while the uninstall wizard is open.
+- Strip 56px, one painter pass, `TreemapTint` fills (see Color tokens). Tiles inset 1.25px with 3px corners so the surface reads as the gutter; no per-tile border.
+- Chevron is a 18px painter triangle in `text_muted`, not a font glyph.
+- Header controls: `Hide games` and `Linear | Balanced` chips on the right. Linear area is proportional to bytes; Balanced applies a 0.4 power curve for readability while labels, totals, and percentages stay linear. Games are amber (source `Steam` or launcher command/install-path match) even when reported under Registry.
+- Ring only for state: hover 1 `border_strong`, selected 1.5 `accent`, focused 2 `focus`. Hover lifts the fill 8% toward white in dark, 6% toward black in light.
+- Labels: 2 lines (name 12 semibold, size 10.5) when 76x34 or larger; a single elided line at 54x20; none below that.
+- Header right hint `Reported sizes · Click to inspect · Ctrl+Click selects` only at 760px or wider.
+- Click focuses and scrolls the table row; Ctrl+Click toggles the uninstall checkbox. Tooltip is instant and constrained inside the window.
 
 ### Status bar
 
