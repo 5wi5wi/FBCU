@@ -301,6 +301,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - Title 16 semibold; body 12–13; field labels 12.
 - Note editor autofocuses, Ctrl+Enter saves, Esc cancels, six-row multiline.
 - Delete confirmation: Cancel ghost, Delete danger.
+- Update modal: 500 wide, release notes in a sunken scroll card, detected mode as an Accent badge. Footer is `Download & Install`/`Download & Restart` primary, `Open on GitHub` secondary, `Later` ghost; while downloading it becomes `Cancel` ghost plus the manual link, and `Applying` is not dismissible by Esc or the backdrop.
 - Global shortcuts are suppressed while any modal is open.
 
 ### Startup Manager
