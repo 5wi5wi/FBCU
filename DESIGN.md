@@ -159,13 +159,24 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - Drag anywhere outside the controls; double-click maximizes. Resize zones are 5px on left, right, and bottom, plus bottom corners. The top edge is reserved for dragging.
 - Undecorated windows lose native Snap Layouts hover; this is accepted.
 
+### Window state
+
+- Placement (`x`, `y`, inner `width`/`height`, `maximized`) persists in `gui-state.json` and is applied before the window exists, so RBU reopens exactly where it was left.
+- Minimum size is 960 x 600. Smaller or oversized saved sizes are rejected and the default 1280 x 800 window opens instead.
+- Coordinates are never captured while the window is minimized (Windows reports roughly -32000), and saved rects are rejected on NaN, infinite values, the minimized sentinel, and positions that leave nothing inside the virtual desktop, so a disconnected monitor cannot restore an off-screen window.
+- Geometry is debounced while the window is dragged or resized and written synchronously when it closes or restarts elevated.
+
 ### Navigation
 
-- Applications | Startup is a flat underline tab pair, 28px high, radius 4 on the hover fill.
+- Applications | Startup | Hidden is a flat underline tab triple, 28px high, radius 4 on the hover fill.
 - Idle: transparent, `text_muted` 12.5px. Hover: `overlay_hover` fill.
 - Selected: transparent fill, `text` 12.5px semibold, 2px `accent` underline inset 8px from each side, painted at the bottom of the tab.
 - No capsule, no static outline, no accent-soft block.
-- Counts live in the status bar, not in the tab label.
+- Counts live in the status bar, not in the tab labels. One documented exception: the Hidden tab appends ` · N` in the same 12.5px weight when at least one app is hidden, because a management view that is easy to forget must stay discoverable. It is never a pill and never carries a tone.
+- The tab row reflows in three densities so it never clips at the 960px minimum window width:
+  - full (1180px and wider): product name, version label, all three tabs
+  - compact (1080-1180px): product name, no version label
+  - tight (below 1080px): `RBU` monogram with the full name in its tooltip
 
 ### Search and filter toolbar
 
@@ -235,7 +246,17 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - Columns are resizable. Reset column widths when the available table width changes.
 - Fallback icon: deterministic tinted 6px rounded square from the palette above, centered semibold letter, no outline. Real icons keep their native colors.
 - Checkbox has an AccessKit label (`Select application`). The icon is decorative.
-- Context menu: Show details, Open install location, Open in Regedit, Copy uninstall command, Edit custom note, Uninstall.
+- Rows are click targets, not text: `selectable_labels` is off for the table, so dragging a row never highlights cell text or starts a copy selection. Inspector fields, paths, and modal bodies stay selectable.
+- Context menu: Show details, Open install location, Open in Regedit, `Copy ▸`, Edit custom note, Hide app, Uninstall. `Copy ▸` is a nested submenu with Name, Publisher, Version, Install location, Uninstall command, Registry key, App ID, a divider, then Copy summary. Empty values keep the entry visible but disabled; every copy shows `Copied <label> to clipboard` in the status bar. The summary copies a six-line `Name`/`Publisher`/`Version`/`Source`/`Location`/`Uninstall` block.
+- Right-clicking inside a multi-row selection makes the hide/unhide entry bulk-aware (`Hide 3 selected apps`).
+
+### Hidden apps
+
+- `Hidden` is a management view, not a second Applications list. It reuses the table, search bar, chips, and inspector, but never offers uninstall: the primary CTA stays disabled there, and deleting is only possible after an explicit unhide.
+- A hidden app leaves the Applications table, the selection, the counts, and the Disk Footprint treemap in the same frame. Hiding clears the row from the selection so a bulk uninstall cannot reach it.
+- Header row above the toolbar: 13px semibold `Hidden apps`, an 11px faint count, then right-aligned `Unhide selected` (secondary, disabled at zero selection) and `Unhide all` (ghost).
+- Empty state: `No hidden apps` with the body `Right-click any application or use the Inspector to hide it from the main list.` and a `Back to Applications` secondary action.
+- Hiding persists in `hidden_app_ids`, so hidden apps survive restarts and elevation restarts.
 
 ### Inspector
 
@@ -247,6 +268,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - Status uses the same badge rules as the table; neutral states are plain text.
 - Sections: Package (version, size, installed date, source, installer, architecture), Location, Uninstall (silent and interactive command, registry key), Note.
 - Actions: Open folder, Regedit, Copy cmd — secondary buttons, disabled when data is missing. `Copy cmd` carries the tooltip `Copy uninstall command`.
+- A `Hide app` ghost toggle sits after the action buttons and reads `Unhide app` on the Hidden tab. Its label pins `TextWrapMode::Extend`, so it wraps to the next line instead of breaking mid-word at the 300px minimum width.
 - Note section shows the text or a faint `No note`; Edit/Add note is ghost.
 - Full-width primary Uninstall at the bottom. The panel scrolls independently.
 
@@ -283,7 +305,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 
 - Header: 16 semibold title, entry count 11 muted, ghost Refresh and spinner on the right.
 - Loading, warning, and empty states use the standard card/notice rules.
-- Table: header and rows 30, no stripes, per-row clipped dividers, same divider logic as the app table.
+- Table: header and rows 30, no stripes, per-row clipped dividers, same divider logic as the app table. Like the app table, cells are not text-selectable.
 - Columns: Enabled, Name, Command, Source, Scope, Delete.
 - Checkboxes carry AccessKit label `Enable startup entry`. Command is mono 11.5 muted, uses explicit single-line truncation (`TextWrapMode::Truncate`), and reveals the full command on hover.
 - Delete is a danger ghost action; it opens the shared delete confirmation modal.
@@ -303,7 +325,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 ### Status bar
 
 - Sunken fill, top `divider`, 26px high, 11px text.
-- Left: tab-aware summary. Applications shows shown/total, selected count and size; Startup shows `X enabled · Y startup items`. Scanning shows a spinner and accent text here only; no inline scan progress row pushes the table down.
+- Left: tab-aware summary. Applications shows shown/total, selected count and size; Startup shows `X enabled · Y startup items`; Hidden shows `X hidden · Y shown`. Scanning shows a spinner and accent text here only; no inline scan progress row pushes the table down.
 - Right: `F5 rescan · Ctrl+F search` in `text_faint`, then the transient status with an 8px tone dot.
 - Long status truncates with a tooltip. Success/danger status decays after 10 seconds.
 
