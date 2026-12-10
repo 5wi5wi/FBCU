@@ -74,6 +74,8 @@ Status text on translucent badge fills (badge alpha 16 light / 44 dark):
 
 Accent text on active chip tint: light 5.23 canvas / 5.69 surface; dark 7.07 canvas / 6.34 surface.
 
+Startup category pills (`PillTone`), text on its own fill: Quiet 6.44 light / 8.83 dark; Accent 5.81 light / 6.87 dark. Disabled startup rows keep `text_muted` on `canvas`, `surface`, `hover` and `pressed` (worst case 6.06 light / 5.79 dark) and use `text_muted` on `sunken` for the neutral tile.
+
 Icon fallback pairs are all at least 6.92:1. Hairlines are intentionally about 1.3:1 and are never the only signal.
 
 ### Icon fallback palette
@@ -238,7 +240,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - Columns drop in one fixed order as width shrinks: Publisher, Certificate, Source, Quiet, Install date, Version. Name and Size never drop. The visible set is strictly nested, so narrowing can never re-enable one column while hiding another.
 - Version, Size, and Install date stay visible at 800-950px table width; the compact below-900 mode is gone.
 - Size is right-aligned. The Size cell and Size header reserve 8px on the right in addition to the 8px column gap, giving a 16px gutter before Install date.
-- Header text is 11px semibold `text_muted`; the active sort column uses `text` plus an arrow. Other headers stay quiet.
+- Header text is 11px semibold `text_muted`; the active sort column uses `text` plus the painted 7x4 chevron shared with the Startup table, never a font glyph. Other headers stay quiet.
 - Row text: Name 13, Publisher/Source 12 muted, Version/Install date/Size mono 11.5. Size is right-aligned.
 - Name cell may show a 4px accent dot when a custom note exists. The note itself lives in the inspector and a rich tooltip.
 - Warnings and notes belong in tooltips, not extra rows.
@@ -303,13 +305,20 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 
 ### Startup Manager
 
-- Header: 16 semibold title, entry count 11 muted, ghost Refresh and spinner on the right.
-- Loading, warning, and empty states use the standard card/notice rules.
-- Table: header and rows 30, no stripes, per-row clipped dividers, same divider logic as the app table. Like the app table, cells are not text-selectable.
-- Columns: Enabled, Name, Command, Source, Scope, Delete.
-- Checkboxes carry AccessKit label `Enable startup entry`. Command is mono 11.5 muted, uses explicit single-line truncation (`TextWrapMode::Truncate`), and reveals the full command on hover.
-- Delete is a danger ghost action; it opens the shared delete confirmation modal.
-- Row context menu: Reload, Delete.
+- Header: 16 semibold title, live counts (`44 enabled` success pill, faint `·`, `6 disabled` muted), ghost Refresh and spinner on the right.
+- Loading, warning, and empty states use the standard card/notice rules. A filter or search that matches nothing gets its own "No startup entries match" card with a `Clear search and filters` ghost action, never the empty-list copy.
+- Toolbar: the shared search field (300 wide, or 240 below 760px available) followed by quiet chips `Enabled`, `Disabled`, `User`, `Machine`, then `Clear filters (N)` when a chip is active and `Clear` when the query is non-empty. The row wraps at 960px; it never clips.
+- Table: header 30 and 30px row cells on a 36px pitch (the 6px item spacing), exactly the Applications rhythm, so the two tables scroll alike. No stripes; per-row clipped dividers with the same logic as the app table. Like the app table, cells are not text-selectable.
+- Columns: Enabled 70, Name 130 min (grows), Command 220 min (remainder, truncating), Source 76 min, Scope 82 min, Delete 80. The set needs 698px, so it fits the 936px central panel at the 960px minimum window.
+- Every data column header is a sortable button, built on `egui::Button` so keyboard focus, Space/Enter activation and the AccessKit role come from the platform: 11 semibold `text_muted`, `text` when active, an `overlay_hover`/`overlay_pressed` fill on the label, and a `Sort by <column>` tooltip. Header text starts at the cell edge so it lines up with the row content below. The active column paints an 8x14 vector chevron (a 7x4 triangle) in `text`; no font glyph is used, so the arrow cannot go missing.
+- Sorting is deterministic: `Enabled` puts enabled entries first while ascending, the other columns are case-insensitive alphabetical over the displayed label, and the case-insensitive `Name` then the stable id always break ties, so equal rows never swap between frames. The filter/sort result is memoized per (listing revision, query, chips, sort) and is never recomputed for a repaint.
+- Checkboxes carry AccessKit label `Enable startup entry`.
+- Name: 20px tinted initial tile from the icon fallback palette, the standard 8px item gap, then 12.5 semibold. Disabled rows replace the tile with a `sunken`/`text_muted` neutral tile and drop the name to regular weight in `text_muted`, so enabled rows stay scannable without a contrast regression.
+- Command: mono 11.5 `text_muted`, explicit single-line truncation (`TextWrapMode::Truncate`), full command on hover.
+- Source and Scope are 11px pills at radius 9, using `PillTone`: `Quiet` (`sunken` fill, `text_muted`) and `Accent` (`accent_soft` fill, `accent_text`). `Run`/`RunOnce` and `User` are Quiet; `Folder`/`Task` and `Machine` are Accent. These are category tones, never success/warning/danger, and every pair measures at least 4.5:1 in both themes.
+- Delete is a danger ghost action, right-aligned to the table edge, that opens the shared delete confirmation modal (which now names the entry). It is disabled with an explanatory tooltip for `Machine` entries while RBU runs unelevated.
+- Row context menu: Enable/Disable, `Copy ▸` (Name, Command, Location / Key), Open file location, Reload list, then `Delete entry…`. Open file location resolves the executable through the same command tokenizer the runner uses and opens its folder; the file probing happens on the worker thread, never in `App::ui`.
+- No zebra striping and no vertical grid, same as the app table.
 
 ### Disk Footprint strip
 
@@ -325,7 +334,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 ### Status bar
 
 - Sunken fill, top `divider`, 26px high, 11px text.
-- Left: tab-aware summary. Applications shows shown/total, selected count and size; Startup shows `X enabled · Y startup items`; Hidden shows `X hidden · Y shown`. Scanning shows a spinner and accent text here only; no inline scan progress row pushes the table down.
+- Left: tab-aware summary. Applications shows shown/total, selected count and size; Startup shows `X enabled · Y startup items`, switching to `N shown / Y startup items · X enabled` while a search or chip filter is active; Hidden shows `X hidden · Y shown`. Scanning shows a spinner and accent text here only; no inline scan progress row pushes the table down.
 - Right: `F5 rescan · Ctrl+F search` in `text_faint`, then the transient status with an 8px tone dot.
 - Long status truncates with a tooltip. Success/danger status decays after 10 seconds.
 
@@ -369,7 +378,7 @@ All buttons are 26px high, radius 4, horizontal padding 10 x 4. Hover and presse
 - No CSS, HTML, Tauri, browser tooling, or web fonts.
 - No pure black or pure white surfaces in dark mode.
 - No emoji as structural icons.
-- No accent on non-interactive decoration.
+- No accent on non-interactive decoration. One documented exception exists: the `Accent` `PillTone` on startup Source/Scope, which needs a second muted family to separate `Machine` from `User` and `Task` from `Run`, on the same footing as the wizard's registry badge.
 - No vertical grid lines in the app table. Dividers, hover, and selection carry rows.
 - No zebra striping in the app or startup tables.
 - No static outlines on ghost buttons, nav tabs, inactive chips, or badges.
