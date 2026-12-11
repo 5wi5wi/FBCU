@@ -268,8 +268,10 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
   - Empty Publisher/Version/Size/Install date cells render `—` in `tokens.placeholder`.
 - Checkbox is a 16px painted `fluent_checkbox` with a 4px radius, 1.25px `control_border`, and a 1.6px white vector checkmark; centered in its 42px column so it never hugs the card border, and carrying the AccessKit label `Select application`.
 - Rows are click targets, not text: `selectable_labels` is off for the table. Inspector fields, paths, and modal bodies stay selectable.
-- Context menu: Show details, Open install location, Open in Regedit, `Copy ▸`, Edit custom note, Hide app, Uninstall. `Copy ▸` is a nested submenu with Name, Publisher, Version, Install location, Uninstall command, Registry key, App ID, a divider, then Copy summary. Empty values keep the entry visible but disabled.
+- Context menu: Show details, Open install location, Open in Regedit, Verify signature, Search web, `Copy ▸`, Edit custom note, Hide app, Uninstall. `Copy ▸` is a nested submenu with Name, Publisher, Version, Install location, Uninstall command, Uninstaller SHA-256, Registry key, App ID, a divider, then Copy summary. Empty values keep the entry visible but disabled; the two actions that need a file are disabled when no local uninstaller resolved.
 - Right-clicking inside a multi-row selection makes the hide/unhide entry bulk-aware.
+- Keyboard: `Up`/`Down` step the focused row across the visible order and set the Inspector target; `Space` toggles the focused row's checkbox; `Ctrl+A` selects every visible row; `Shift+Click` extends the selection from the previous anchor across the visible order; `Delete` opens the bulk uninstall wizard. A step scrolls the row into view with `TableBuilder::scroll_to_row(row, None)`, never a forced re-centering, and only keyboard steps scroll.
+- Shortcuts are suppressed while a text field owns the keyboard, a popup or context menu is open, or any modal/wizard is open.
 
 ### Hidden apps
 
@@ -286,9 +288,9 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 - Header: 36px icon, name and publisher truncate in the remaining width; a compact 26x26 painter-drawn × ghost icon button is anchored right first so it never clips.
 - Package rows are separated by 1px `divider` hairlines and pin their values right-aligned, truncating with a tooltip.
 - Paths, commands, and registry keys use `well` mono blocks with a 1px `border`, radius 6, truncated with tooltip.
-- Action buttons wrap with `horizontal_wrapped`; they never clip at minimum width.
+- Action buttons wrap with `horizontal_wrapped`; they never clip at minimum width. Because a `ui.scope` claims the rest of a wrapping row, the inspector applies `secondary_visuals`/`ghost_visuals` in place and adds `row_action_button`/`row_ghost_button` widgets, which report their true size and therefore wrap.
 - Sections: Package (version, size, installed date, source, installer, architecture), Location, Uninstall (silent and interactive command, registry key), Note.
-- Actions: Open folder, Regedit, Copy cmd — secondary buttons, disabled when data is missing. `Copy cmd` carries the tooltip `Copy uninstall command`.
+- Actions: Open folder, Regedit, Copy cmd, Verify signature, SHA-256, Search web — secondary buttons, disabled when their data is missing. `Copy cmd` carries the tooltip `Copy uninstall command`; the two file actions carry `No local uninstaller executable was found` while disabled. While a signature check runs, the buttons row is preceded by a spinner plus `Checking the uninstaller signature…`, the row's Certificate badge shows `Checking…` with an accent dot, and the status bar carries the transient message.
 - A `Hide app` ghost toggle sits after the action buttons and reads `Unhide app` on the Hidden tab.
 - The primary full-width `Uninstall` CTA is 30px tall and pinned below a 1px `divider`, outside the vertical `ScrollArea`, so it never scrolls away.
 
@@ -320,7 +322,10 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 - Title 16 semibold; body 12–13; field labels 12.
 - Note editor autofocuses, Ctrl+Enter saves, Esc cancels, six-row multiline.
 - Delete confirmation: Cancel ghost, Delete danger.
+- Confirmation and result dialogs (dead registry, notes) use the same frame: 16 semibold title, body 12–13, modal bodies in a `well` (radius 6, opaque 1px `border`) when they hold a list, and a pinned footer above an opaque `tokens.divider` hairline. The scrim is `from_black_alpha(128)`; `ui.separator()` is never used for structural lines because its stroke is translucent.
 - Update modal: 500 wide, release notes in a sunken scroll card, detected mode as an Accent badge. Footer is `Download & Install`/`Download & Restart` primary, `Open on GitHub` secondary, `Later` ghost; while downloading it becomes `Cancel` ghost plus the manual link, and `Applying` is not dismissible by Esc or the backdrop.
+- Uninstall History modal (`Tools ▾ → Uninstall history…`): 680 wide capped to the viewport (96px side margin), `surface` frame radius 10, 16 padding, title 16 semibold, `from_black_alpha(128)` scrim. A `well` summary strip (1px `border`, radius 6) reports the recorded removal count and the total estimated space reclaimed. A shared filter field narrows the rows live. The table is an elevated `surface` card (radius 8, zero inner margin) with a 32px `surface_subtle` header band, flush 34px rows, and opaque `divider` hairlines. Columns: Date (UTC, mono), Application (truncating), Source, Reclaimed (mono, right-aligned), Outcome. Only exceptions earn a badge — `Partial cleanup` (warning) and `Failed` (danger); `Uninstalled` and `Dead entry` stay quiet text. Zero rows render an empty state instead of the table. The pinned footer sits above an opaque `divider` hairline: `Clear history` (danger ghost) on the left arms an inline `Confirm clear` / `Keep` pair before deleting anything, and `Close` (primary) is right. Esc and the backdrop close it.
+- Uninstall history persists in `uninstall-history.json` beside `gui-state.json`: newest first, capped at the latest 500 entries, written through a same-directory temporary file so a crash cannot truncate the log. A missing or malformed file starts an empty log with a warning instead of failing.
 - Global shortcuts are suppressed while any modal is open.
 
 ### Startup Manager
@@ -338,6 +343,7 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 - Source and Scope are 11px pills at radius 9, using `PillTone`: `Quiet` (`sunken` fill, `text_muted`) and `Accent` (`accent_soft` fill, `accent_text`). `Run`/`RunOnce` and `User` are Quiet; `Folder`/`Task` and `Machine` are Accent. These are category tones, never success/warning/danger.
 - Delete is a danger ghost action, right-aligned to the table edge, opening the shared delete confirmation modal. It is disabled with an explanatory tooltip for `Machine` entries while RBU runs unelevated.
 - Row context menu: Enable/Disable, `Copy ▸` (Name, Command, Location / Key), Open file location, Reload list, then `Delete entry…`.
+- Keyboard: `Up`/`Down` move a focused row across the visible order with the same `selection` fill the app table uses, scrolling it into view on the keyboard step only. Enable/disable and delete stay click-only so a stray keypress never changes what starts with Windows.
 - No zebra striping and no vertical grid, same as the app table.
 
 ### Disk Footprint strip
@@ -368,7 +374,8 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 
 ## Accessibility
 
-- Shortcuts: Ctrl+F focuses search (every tab), F5 rescans, Ctrl+A selects all filtered, Delete opens the uninstall wizard for selection. Shortcuts are suppressed while a modal is open and Delete is guarded by table focus.
+- Shortcuts: Ctrl+F focuses search (every tab), F5 rescans, Ctrl+A selects all filtered, Delete opens the uninstall wizard for selection, Up/Down step the table focus and Space toggles it on Applications and Hidden, and Shift+Click extends the checkbox selection across the visible order. Shortcuts are suppressed while a text field owns the keyboard, a popup is open, or any modal is open; Delete is guarded by table focus.
+- The Uninstall History modal owns the keyboard while open: Esc and the backdrop close it, and `Clear history` needs a second activation (`Confirm clear`) before the log is deleted.
 - Focus ring: 1.5px `focus`, visible in both themes.
 - Every checkbox has an AccessKit label. Decorative icons are unlabeled.
 - Text contrast at least 4.5:1; control outlines and focus at least 3:1 (`control_border` is measured on both surface and canvas). Both themes tested independently.
@@ -383,7 +390,7 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 - Colors: `Visuals`, `WidgetVisuals`, `Selection`, `Stroke`, `CornerRadius`, `Shadow`.
 - Surfaces: `Frame::new().fill().stroke().corner_radius().inner_margin()`.
 - Panel hairlines: `Frame::new()` with no stroke, then `ui.painter().hline(x_range, y, Stroke::new(1.0, tokens.border))` at the panel edge.
-- Stateful buttons: response helpers that open `ui.scope`, set `visuals.widgets.inactive/hovered/active` fills and strokes, add the `Button`, and return the `Response`.
+- Stateful buttons: response helpers that open `ui.scope`, set `visuals.widgets.inactive/hovered/active` fills and strokes, add the `Button`, and return the `Response`. A row that must wrap uses `secondary_visuals`/`ghost_visuals` in place plus `row_action_button`/`row_ghost_button`, because a `scope` claims the remaining row width and prevents wrapping.
 - Title bar alignment: `ui.allocate_ui_with_layout(vec2(available, BAR_HEIGHT), Layout::left_to_right(Align::Center), ...)` around the whole row.
 - Theme menu: a custom ghost trigger plus `egui::Popup::menu(&response).show(|ui| ...)`; no `ComboBox`.
 - Chips and checkboxes: custom painted widgets (`allocate_exact_size` + `Sense::click`, painter strokes/fills), with `WidgetInfo::selected(...)` for AccessKit and a `Key::Space` activation check on the focused checkbox.
