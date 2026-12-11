@@ -31,3 +31,9 @@ Before finishing a task, verify the workspace passes cleanly:
 - `cargo clippy --workspace --all-targets --locked -- -D warnings`
 - `cargo test --workspace --locked`
 - `cargo build --release -p rbu-gui` (when GUI/packaging code changes)
+
+### Local Rust Tooling & Verification
+- **Testing:** Prefer `cargo nextest run --workspace --locked` for fast parallel unit and integration test runs (fall back to `cargo test --workspace --locked` if `cargo-nextest` is unavailable). Run `cargo test --doc --workspace --locked` at the final gate if public doc-tests were added or modified.
+- **Security & dependencies:** Whenever `Cargo.toml` or `Cargo.lock` changes (or before cutting a release), run `cargo audit` and `cargo deny check` (if `deny.toml` is present) to check RustSec advisories, licenses, and duplicate/banned crates.
+- **Binary size:** When optimizing footprint or touching GUI/asset dependencies, measure impact with `cargo bloat --release -p rbu-gui --crates`.
+- **Caching & linking:** Do not commit local `sccache` or `rust-lld` settings into the repo's `.cargo/config.toml`; keep them in `%USERPROFILE%\.cargo\config.toml` so CI stays portable.
