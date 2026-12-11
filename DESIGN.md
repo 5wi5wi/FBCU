@@ -34,7 +34,6 @@ All values are defined in `theme.rs`. Structural hairlines, dividers, and panel 
 | `hover` | `#F1F5FA` | `#212936` | opaque hover fallback for rows/controls |
 | `pressed` | `#E6EDF6` | `#293342` | opaque pressed fallback |
 | `selection` | `#E8F2FD` | `#1D334E` | selected table rows |
-| `selection_hover` | `#DBEBFB` | `#233C5B` | selected row under the pointer |
 | `border` | `#DDE3EC` | `#293241` | card/input hairline, row dividers |
 | `border_strong` | `#C2CCDA` | `#3A4659` | hovered control border, active stroke |
 | `divider` | `#EBEFF5` | `#222A36` | table row lines, bar separators (opaque) |
@@ -42,9 +41,8 @@ All values are defined in `theme.rs`. Structural hairlines, dividers, and panel 
 | `control_border_hover` | `#566376` | `#7A8BA3` | hovered control outline |
 | `text` | `#18212D` | `#E9EDF3` | primary text |
 | `text_muted` | `#495565` | `#AFB9C8` | secondary text, inactive controls |
-| `text_faint` | `#606D7E` | `#8A95A6` | hints, neutral status, captions |
-| `placeholder` | `#A0ABBA` | `#566171` | empty-cell em dashes |
-| `accent` | `#0F6CBD` | `#2266C6` | primary fill, selection rail |
+| `text_faint` | `#606D7E` | `#97A2B3` | hints, neutral status, captions, empty-cell em dashes |
+| `accent` | `#0F6CBD` | `#2266C6` | primary fill, current wizard step |
 | `accent_hover` | `#0C5CA3` | `#2A72D6` | primary hover |
 | `accent_pressed` | `#0A4E8B` | `#1A56AC` | primary pressed |
 | `accent_text` | `#0B5CAB` | `#80B7FF` | accent text on light surfaces |
@@ -53,7 +51,7 @@ All values are defined in `theme.rs`. Structural hairlines, dividers, and panel 
 | `accent_tint` | `rgba(15,108,189,28)` | `rgba(34,102,198,56)` | translucent accent wash |
 | `focus` | `#0F6CBD` | `#6BADFF` | keyboard focus stroke |
 | `chip_on_bg` | `#FFFFFF` | `#232C39` | active neutral toggle fill |
-| `chip_on_border` | `#BEC8D6` | `#3F4C60` | active neutral toggle border |
+| `chip_on_border` | `#828D9D` | `#68768A` | active neutral toggle border |
 | `success` / `success_soft` / `success_border` | `#1A763A` / `#E8F5EC` / `#AFDCBE` | `#6ECC90` / `#152F22` / `#285C41` | signed, quiet, complete |
 | `warning` / `warning_soft` / `warning_border` | `#8A5600` / `#FEF3DA` / `#EDCB86` | `#EBB95C` / `#352911` / `#684E1E` | unsigned, maybe quiet, orphaned |
 | `danger` / `danger_soft` / `danger_border` | `#B42318` / `#FDE9E7` / `#F2B8B3` | `#F48787` / `#3D1C1F` / `#763338` | invalid, failed, destructive |
@@ -67,8 +65,8 @@ Text on surfaces, both themes (computed from the tokens above):
 |---|---|---|
 | `text` on surface / canvas | 16.23 / 14.86 | 14.25 / 15.58 |
 | `text_muted` on surface / canvas | 7.58 / 6.94 | 8.45 / 9.24 |
-| `text_faint` on surface / canvas | 5.27 / 4.82 | 5.53 / 6.04 |
-| `text_faint` on sunken / well | 4.52 / 4.87 | 6.20 / 5.94 |
+| `text_faint` on surface / canvas | 5.27 / 4.82 | 6.49 / 7.09 |
+| `text_faint` on sunken / well | 4.52 / 4.87 | 7.27 / 6.97 |
 | `accent_text` on surface | 6.70 | 8.08 |
 | white on `accent` / `accent_hover` | 5.38 / 6.83 | 5.55 / 4.69 |
 | `focus` on canvas | 4.93 | 7.89 |
@@ -162,14 +160,14 @@ Three elevations, one meaning each:
 
 ### Buttons
 
-All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and pressed states are state-driven; no static fill or outline should freeze them.
+All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and pressed states are state-driven; no static fill or outline should freeze them. Every button, chip, segment, nav tab, and sort header paints the 1.5px `focus` ring when `response.has_focus()` — `egui` draws no focus indicator of its own, and `ui::focus_ring` is the one helper that does it.
 
 - **Primary.** Accent fill, white 13px text. Hover `accent_hover`; pressed `accent_pressed`. One per view region (Uninstall, Start, Clean, Save, Close).
 - **Primary disabled.** Sunken fill, faint text, no border, no hover, pointer input blocked. Use `ui.add_enabled_ui(enabled, ...)` so AccessKit reports disabled.
-- **Secondary.** Surface fill with an opaque `border_strong` hairline. Hover `hover` fill and `border_strong`; pressed `pressed`. Used for Back, Skip, Select safe, Open folder, Regedit, Copy cmd, Rescan.
+- **Secondary.** Surface fill with an opaque 1px `control_border` hairline. Hover `hover` fill and `control_border_hover`; pressed `pressed` fill and `control_border_hover`. `control_border` is the token that clears the 3:1 non-text requirement; a hairline `border` composites to 1.19:1 and reads as a ghost button. Used for Back, Skip, Select safe, Open folder, Regedit, Copy cmd, Rescan.
 - **Ghost.** Transparent, no stroke, muted 13px text. Hover `overlay_hover`; pressed `overlay_pressed`. Used for Cancel, Clear, Close, theme trigger, admin control, and low-emphasis actions.
-- **Danger.** Translucent danger tint (alpha 30 idle, 48 hover, 64 pressed), danger text, no heavy border.
-- **Danger ghost.** Transparent row action with muted text at rest. Hover and press switch the text to danger and add a danger tint (alpha 28 hover, 44 pressed). Used for startup row Delete.
+- **Danger.** Translucent danger tint (alpha 28 idle, 36 hover, 44 pressed), danger text, no heavy border. The tint stops at 44 because the danger label drops under 4.5:1 on the light canvas above it.
+- **Danger ghost.** Transparent row action with muted text at rest. Hover and press switch the text to danger and add a danger tint (alpha 22 hover, 26 pressed); it can sit on a selected startup row, where a heavier tint would push the label under 4.5:1. Used for startup row Delete.
 - Disabled secondary/ghost buttons use sunken or transparent fill, faint text, and never accent fill.
 - Shortcut hints live in tooltips, not in button labels.
 
@@ -183,7 +181,7 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 - Right group, left to right: admin state, theme trigger, update pill, window controls. 8px between controls.
 - `Restart as admin` is a ghost control with a 12px painter-drawn shield before the label. When elevated it becomes a 22px success pill: `success_soft` fill, 1px `success_border`, 11.5px semibold `success` text, 6px dot, radius 11.
 - The theme trigger is a compact ghost menu (radius 6, 28px high): a painter-drawn sun/moon/auto glyph, the current theme name in 12px muted, and a 6x3 chevron. No 82px combo box and no visible idle border. It opens `egui::Popup::menu`.
-- Window controls stay flush right at 46 x 42 with 1px glyphs. Hover uses `hover`; pressed uses `pressed`; Close hover is `#C42B1C` with a white glyph. That red is the only hardcoded chrome color. The Restore inner square fills with `canvas`, not `surface`.
+- Window controls stay flush right at 46 x 42 with 1px glyphs, a 1.5px `focus` ring when focused, and a caption glyph drawn at 1px. Hover uses `hover`; pressed uses `pressed`; Close hover is `#C42B1C` with a white glyph and Close pressed is `#AC1E12`. Those two reds are the only hardcoded chrome colors. The Restore inner square fills with `canvas`, not `surface`.
 - Drag anywhere outside the controls; double-click maximizes. The middle stretch stays draggable for window movement. Resize zones are 5px on left, right, and bottom, plus bottom corners. The top edge is reserved for dragging.
 
 ### Navigation
@@ -203,7 +201,7 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 - Search field:
   - Width 300 when at least 760px is available, otherwise 240; 28px high.
   - `input_bg` fill, radius 6, left inset 26, right inset 10.
-  - Explicit 1px border: `border_strong` idle, `control_border_hover` hovered, 1.5px `focus` focused.
+  - Explicit 1px border: `control_border` idle, `control_border_hover` hovered, 1.5px `focus` focused. `input_bg` is 1.11:1 against `canvas`, so the outline is the only boundary the field has.
   - Painted 1.4px magnifier circle and handle at the left. Faint when idle, accent when focused.
   - When empty and unfocused, paint a `Ctrl+F` keycap hint at the right: 10px faint text, 16px high, `sunken` fill, 1px `border`, radius 3.
   - Ctrl+F focuses the field on every tab.
@@ -249,7 +247,7 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 - Header is 32px, rows are 34px, `item_spacing.y = 0` inside the table scope so there are no dead hover gaps between rows.
 - Column 0 of the header holds a tri-state `fluent_checkbox`: select-all when nothing is selected, indeterminate when partially selected, and clicking a fully selected table clears the selection (`RowAction::SelectAllFiltered` / `ClearSelection`).
 - No zebra striping. No vertical column grid. Rows are separated by an opaque 1px `divider` line painted per rendered row at `y = (row_rect.bottom() - 1).round()`, full table width, clipped to the body viewport.
-- Hover: automatic `hover` fill. Selection: `selection` fill plus a 3px accent bar on the left edge, inset 1px from the card border so it never covers the rounded stroke. Selected row text stays neutral.
+- Hover: automatic `hover` fill. Selection: `selection` fill plus a 3px `accent_text` bar on the left edge, inset 1px from the card border so it never covers the rounded stroke. `accent` only reaches 2.31:1 on the dark selected fill; `accent_text` clears 3:1 in both themes. Selected row text stays neutral.
 - Columns: checkbox 42 (16px box centered), icon 26, Name remainder (>= 160), Publisher, Version, Size, Install date, Source, Certificate, Quiet.
 - Slack distribution once the layout exceeds 890px available width:
   - Publisher: `(104 + slack * 0.34).min(360)`, min 104
@@ -261,11 +259,11 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
   - Quiet: initial 76, min 70
 - Columns drop in one fixed order as width shrinks: Publisher, Certificate, Source, Quiet, Install date, Version. Name and Size never drop. The visible set is strictly nested.
 - Version and Install date have explicit visibility guards in the builder, header, and body; a hidden column is never constructed.
-- Header text is 11px semibold `text_muted`; the active sort column uses `text` plus the painted 7x4 chevron shared with the Startup table, 4–5px from the label. No font glyph.
+- Header text is 11px semibold `text_muted`; the active sort column uses `text` plus the painted 7x4 chevron shared with the Startup table, 4px from the label. No font glyph. The Size header paints its own 18px gutter rather than inheriting `item_spacing`, so its label sits on the same right edge as the numbers in the body.
 - Row cells:
   - Name: 12.5px semibold `text`, truncated with a full tooltip; a 4px accent dot appears when a custom note exists.
-  - Publisher/Source: 12px `text_muted`; Version/Install date: mono 11.5 muted; Size: mono 11.5 `text`, right-aligned.
-  - Empty Publisher/Version/Size/Install date cells render `—` in `tokens.placeholder`.
+  - Publisher/Source: 12px `text_muted`; Version/Install date: mono 11.5 muted; Size: mono 11.5 `text`, right-aligned. A version string wider than its column steps down to the 10.5px mono size before anything clips, because a version never truncates mid-number.
+  - Empty Publisher/Version/Size/Install date cells render `—` in `text_faint`.
 - Checkbox is a 16px painted `fluent_checkbox` with a 4px radius, 1.25px `control_border`, and a 1.6px white vector checkmark; centered in its 42px column so it never hugs the card border, and carrying the AccessKit label `Select application`.
 - Rows are click targets, not text: `selectable_labels` is off for the table. Inspector fields, paths, and modal bodies stay selectable.
 - Context menu: Show details, Open install location, Open in Regedit, Verify signature, Search web, `Copy ▸`, Edit custom note, Hide app, Uninstall. `Copy ▸` is a nested submenu with Name, Publisher, Version, Install location, Uninstall command, Uninstaller SHA-256, Registry key, App ID, a divider, then Copy summary. Empty values keep the entry visible but disabled; the two actions that need a file are disabled when no local uninstaller resolved.
@@ -323,9 +321,10 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 - Note editor autofocuses, Ctrl+Enter saves, Esc cancels, six-row multiline.
 - Delete confirmation: Cancel ghost, Delete danger.
 - Confirmation and result dialogs (dead registry, notes) use the same frame: 16 semibold title, body 12–13, modal bodies in a `well` (radius 6, opaque 1px `border`) when they hold a list, and a pinned footer above an opaque `tokens.divider` hairline. The scrim is `from_black_alpha(128)`; `ui.separator()` is never used for structural lines because its stroke is translucent.
-- Update modal: 500 wide, release notes in a sunken scroll card, detected mode as an Accent badge. Footer is `Download & Install`/`Download & Restart` primary, `Open on GitHub` secondary, `Later` ghost; while downloading it becomes `Cancel` ghost plus the manual link, and `Applying` is not dismissible by Esc or the backdrop.
-- Uninstall History modal (`Tools ▾ → Uninstall history…`): 680 wide capped to the viewport (96px side margin), `surface` frame radius 10, 16 padding, title 16 semibold, `from_black_alpha(128)` scrim. A `well` summary strip (1px `border`, radius 6) reports the recorded removal count and the total estimated space reclaimed. A shared filter field narrows the rows live. The table is an elevated `surface` card (radius 8, zero inner margin) with a 32px `surface_subtle` header band, flush 34px rows, and opaque `divider` hairlines. Columns: Date (UTC, mono), Application (truncating), Source, Reclaimed (mono, right-aligned), Outcome. Only exceptions earn a badge — `Partial cleanup` (warning) and `Failed` (danger); `Uninstalled` and `Dead entry` stay quiet text. Zero rows render an empty state instead of the table. The pinned footer sits above an opaque `divider` hairline: `Clear history` (danger ghost) on the left arms an inline `Confirm clear` / `Keep` pair before deleting anything, and `Close` (primary) is right. Esc and the backdrop close it.
+- Update modal: 500 wide, release notes in a sunken scroll card, detected mode as an Accent badge. Footer is `Download & Install`/`Download & Restart` primary, `Open on GitHub` secondary, `Later` ghost; while downloading it becomes `Cancel` ghost plus the manual link, and `Applying` is not dismissible by Esc or the backdrop. A release with no notes still renders the `Release notes` label with `No release notes were provided for this version.` instead of dropping the section.
+- Uninstall History modal (`Tools ▾ → Uninstall history…`): 680 wide capped to the viewport (96px side margin), `surface` frame radius 10, 16 padding, title 16 semibold, `from_black_alpha(128)` scrim. A `well` summary strip (1px `border`, radius 6) reports the recorded removal count and the total estimated space reclaimed. A shared filter field narrows the rows live. The table is an elevated `surface` card (radius 8, zero inner margin) with a 32px `surface_subtle` header band, a 10px leading inset on the first column so it never starts on the card stroke, flush 34px rows, and opaque `divider` hairlines. Columns: Date (UTC, mono), Application (truncating), Source, Reclaimed (mono, right-aligned with the shared 18px gutter), Outcome. Only exceptions earn a badge — `Partial cleanup` (warning) and `Failed` (danger); `Uninstalled` and `Dead entry` stay quiet text. Zero rows render an empty state instead of the table. The pinned footer sits above an opaque `divider` hairline: `Clear history` (danger ghost) on the left arms an inline `Confirm clear` / `Keep` pair before deleting anything, and `Close` (primary) is right. Esc and the backdrop close it.
 - Uninstall history persists in `uninstall-history.json` beside `gui-state.json`: newest first, capped at the latest 500 entries, written through a same-directory temporary file so a crash cannot truncate the log. A missing or malformed file starts an empty log with a warning instead of failing.
+- Program Files cleanup dialog (`Tools ▾ → Clean up "Program Files" folders…`): footer is `Delete selected (N)` danger, `Rescan` secondary, `Close` ghost. Deleting folders is irreversible and has no modal of its own, so the first activation arms an inline `Confirm delete (N)` / `Keep` pair — the same two-step friction `Clear history` uses — and any change to the selection disarms it.
 - Global shortcuts are suppressed while any modal is open.
 
 ### Startup Manager
@@ -354,9 +353,9 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 - Strip: 64px tall, one painter pass, nested inside a `well` frame (radius 6, 1px `border`, 2px margin). Up to 24 tiles; tiles whose projected area is under 480px or projected width under 8px fold into `Other`.
 - Each tile is a `TreemapTint` fill inset 1.5px, radius 4, with a 1px inside stroke in `tint.border`. No tile ever touches the well edge.
 - Linear area is proportional to bytes; Balanced applies a 0.4 power curve for readability while labels, totals, and percentages stay linear. Games are amber (source `Steam` or launcher command/install-path match) even when reported under Registry.
-- Ring only for state: hover 1px `border_strong`, selected 1.5px `accent_text`, focused 2px `focus`. Hover lifts the fill 8% toward white in dark, 6% toward black in light.
-- Labels: 2 lines (name 12 semibold, size 10.5) when 76x34 or larger; a single elided line at 54x20; none below that.
-- Header right hint `Click to inspect · Ctrl+Click selects` only at 1180px or wider.
+- Ring only for state: hover 1px `control_border_hover`, selected 1.5px `accent_text`, focused 2px `focus`. Hover lifts the fill 8% toward white in dark, 6% toward black in light. `border_strong` is a 1.31–1.51 hairline on the tint and never reads as a state cue.
+- Labels: 2 lines (name 12 semibold, size 10.5 mono) when 76x34 or larger; a single elided line at 54x20; none below that.
+- Header right hint `Click to inspect · Ctrl+Click selects` only at a 1180px window or wider; the threshold is measured on the window, never on the already-inset card.
 - Click focuses and scrolls the table row; Ctrl+Click toggles the uninstall checkbox. Tooltip is instant and constrained inside the window.
 
 ### Status bar
@@ -370,13 +369,13 @@ All buttons are 28px high, radius 6, horizontal padding 10 x 4. Hover and presse
 
 - Single-line truncation with full-value tooltip: table Name/Publisher/Source, inspector paths/commands/registry keys, startup Name/Command, leftover display names.
 - Fixed columns never truncate mid-number.
-- Modal body and warnings wrap. Logs scroll. Empty values use an em dash in `placeholder`.
+- Modal body and warnings wrap. Logs scroll. Empty values use an em dash in `text_faint`.
 
 ## Accessibility
 
-- Shortcuts: Ctrl+F focuses search (every tab), F5 rescans, Ctrl+A selects all filtered, Delete opens the uninstall wizard for selection, Up/Down step the table focus and Space toggles it on Applications and Hidden, and Shift+Click extends the checkbox selection across the visible order. Shortcuts are suppressed while a text field owns the keyboard, a popup is open, or any modal is open; Delete is guarded by table focus.
+- Shortcuts: Ctrl+F focuses search (every tab, including Hidden without leaving it), F5 rescans, Ctrl+A selects every visible row on Applications and Hidden, Delete opens the uninstall wizard for the selection on Applications only, Up/Down step the table focus and Space toggles it on Applications and Hidden, and Shift+Click extends the checkbox selection across the visible order. Shortcuts are suppressed while any widget holds keyboard focus (`egui_wants_keyboard_input`), so a focused control — not a stray keypress — is what gates Delete.
 - The Uninstall History modal owns the keyboard while open: Esc and the backdrop close it, and `Clear history` needs a second activation (`Confirm clear`) before the log is deleted.
-- Focus ring: 1.5px `focus`, visible in both themes.
+- Focus ring: 1.5px `focus`, painted outside the widget by `ui::focus_ring`, visible in both themes. `egui` paints none of its own for buttons, chips, segments, or headers, so every focusable painted control calls the helper; Space and Enter activate any `Sense::click` widget through `Response::clicked()`.
 - Every checkbox has an AccessKit label. Decorative icons are unlabeled.
 - Text contrast at least 4.5:1; control outlines and focus at least 3:1 (`control_border` is measured on both surface and canvas). Both themes tested independently.
 - Status is always text plus tone; never color alone.
